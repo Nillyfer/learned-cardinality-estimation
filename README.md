@@ -4,8 +4,9 @@ Reproduction of **MSCN** from Kipf et al., *Learned Cardinalities: Estimating Co
 Deep Learning* (CIDR 2019, [arXiv:1809.00677](https://arxiv.org/abs/1809.00677)), compared against
 PostgreSQL's built-in cardinality estimator on the IMDb dataset.
 
-This README currently covers the **PostgreSQL baseline**: loading the IMDb dataset and collecting
-PostgreSQL's cardinality estimates. Other parts of the project will be added as they are completed.
+This README covers the **PostgreSQL baseline**. For Linus's accuracy comparison scripts,
+metrics, graphs, input requirements and analysis workflow, see [evaluation/README.md](evaluation/README.md).
+Accuracy evaluation runs on exported CSVs without a local IMDb database or trained model.
 
 ## Repository layout
 
@@ -14,6 +15,7 @@ PostgreSQL's cardinality estimates. Other parts of the project will be added as 
 | `postgres/` | IMDb loader, PostgreSQL estimate collection, multicolumn statistics |
 | `common/` | Workload parser and the shared result format |
 | `results/` | Output CSV files |
+| `evaluation/` | Accuracy metrics, plots, paired comparisons and analysis reports |
 
 ## 1. Requirements
 
