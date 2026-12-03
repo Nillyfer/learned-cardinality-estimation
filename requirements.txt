@@ -1,0 +1,5 @@
+numpy
+pandas
+matplotlib
+psycopg[binary]>=3.1
+torch            # only needed by Person 2 (MSCN training) and any NN experiments
