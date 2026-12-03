@@ -13,7 +13,7 @@ def load_data(file_name, num_materialized_samples):
     label = []
 
     # Load queries
-    with open(file_name + ".csv", 'rU') as f:
+    with open(file_name + ".csv", newline='') as f:  # was 'rU': mode 'U' was removed in Python 3.11
         data_raw = list(list(rec) for rec in csv.reader(f, delimiter='#'))
         for row in data_raw:
             tables.append(row[0].split(','))
@@ -74,7 +74,7 @@ def load_and_encode_train_data(num_queries, num_materialized_samples):
     join2vec, idx2join = get_set_encoding(join_set)
 
     # Get min and max values for each column
-    with open(file_name_column_min_max_vals, 'rU') as f:
+    with open(file_name_column_min_max_vals, newline='') as f:  # was 'rU': mode 'U' was removed in Python 3.11
         data_raw = list(list(rec) for rec in csv.reader(f, delimiter=','))
         column_min_max_vals = {}
         for i, row in enumerate(data_raw):

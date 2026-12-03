@@ -1,7 +1,28 @@
+"""MSCN training and testing, adapted from https://github.com/andreaskipf/learnedcardinalities
+(Kipf et al., CIDR 2019; MIT license, see LICENSE-mscn).  (Owner: Person 2)
+
+Changes from the original (marked "CHANGED" below):
+  - sys.path setup so `from mscn...` finds this repo's mscn/ folder
+  - fixed random seed (--seed) so runs can be repeated
+  - prints total training time, and saves the trained model to results/mscn_model_<workload>.pt
+  - optional --fast-loss: the same q-error loss computed without a Python loop (much faster on CPU)
+  - predict() stores plain numbers instead of 1-element tensors (NumPy 2.x float() conversion error)
+  - data.py: open(..., 'rU') -> open(..., newline=''), since mode 'U' was removed in Python 3.11
+
+Run it from inside the learnedcardinalities clone, so its data/ and workloads/ folders are found:
+    cd ../learnedcardinalities
+    python ../learned-cardinality-estimation/mscn/train.py --queries 100000 --epochs 100 job-light
+"""
 import argparse
 import time
 import os
+import sys
+from pathlib import Path
 
+# CHANGED: make "from mscn..." resolve to this repo's mscn/ folder.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import numpy as np
 import torch
 from torch.autograd import Variable
 from torch.utils.data import DataLoader
@@ -29,6 +50,13 @@ def qerror_loss(preds, targets, min_val, max_val):
     return torch.mean(torch.cat(qerror))
 
 
+def qerror_loss_fast(preds, targets, min_val, max_val):
+    # CHANGED (optional, --fast-loss): same mean q-error as qerror_loss, without the per-query loop.
+    preds = unnormalize_torch(preds.squeeze(1), min_val, max_val)
+    targets = unnormalize_torch(targets, min_val, max_val)
+    return torch.mean(torch.max(preds / targets, targets / preds))
+
+
 def predict(model, data_loader, cuda):
     preds = []
     t_total = 0.
@@ -51,7 +79,9 @@ def predict(model, data_loader, cuda):
         t_total += time.time() - t
 
         for i in range(outputs.data.shape[0]):
-            preds.append(outputs.data[i])
+            # CHANGED: was preds.append(outputs.data[i]), a 1-element tensor. NumPy 2.x no longer lets
+            # float() convert 1-element arrays, which crashed print_qerror. Store a plain number instead.
+            preds.append(outputs.data[i].item())
 
     return preds, t_total
 
@@ -72,7 +102,12 @@ def print_qerror(preds_unnorm, labels_unnorm):
     print("Mean: {}".format(np.mean(qerror)))
 
 
-def train_and_predict(workload_name, num_queries, num_epochs, batch_size, hid_units, cuda):
+def train_and_predict(workload_name, num_queries, num_epochs, batch_size, hid_units, cuda, seed=0, fast_loss=False):
+    # CHANGED: fixed seed so the weight initialization (the only randomness) is repeatable.
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    loss_fn = qerror_loss_fast if fast_loss else qerror_loss
+
     # Load training and validation data
     num_materialized_samples = 1000
     dicts, column_min_max_vals, min_val, max_val, labels_train, labels_test, max_num_joins, max_num_predicates, train_data, test_data = get_train_datasets(
@@ -94,6 +129,7 @@ def train_and_predict(workload_name, num_queries, num_epochs, batch_size, hid_un
     train_data_loader = DataLoader(train_data, batch_size=batch_size)
     test_data_loader = DataLoader(test_data, batch_size=batch_size)
 
+    t_train = time.time()  # CHANGED: measure total training time
     model.train()
     for epoch in range(num_epochs):
         loss_total = 0.
@@ -112,12 +148,14 @@ def train_and_predict(workload_name, num_queries, num_epochs, batch_size, hid_un
 
             optimizer.zero_grad()
             outputs = model(samples, predicates, joins, sample_masks, predicate_masks, join_masks)
-            loss = qerror_loss(outputs, targets.float(), min_val, max_val)
+            loss = loss_fn(outputs, targets.float(), min_val, max_val)
             loss_total += loss.item()
             loss.backward()
             optimizer.step()
 
         print("Epoch {}, loss: {}".format(epoch, loss_total / len(train_data_loader)))
+
+    print("Training time (s): {:.1f}".format(time.time() - t_train))  # CHANGED
 
     # Get final training and validation set predictions
     preds_train, t_total = predict(model, train_data_loader, cuda)
@@ -176,6 +214,11 @@ def train_and_predict(workload_name, num_queries, num_epochs, batch_size, hid_un
         for i in range(len(preds_test_unnorm)):
             f.write(str(preds_test_unnorm[i]) + "," + label[i] + "\n")
 
+    # CHANGED: save the trained model (Person 4 reports its size; others can reuse it without retraining).
+    model_file = "results/mscn_model_" + workload_name + ".pt"
+    torch.save(model.state_dict(), model_file)
+    print("Saved model to {} ({:.2f} MiB)".format(model_file, os.path.getsize(model_file) / 2**20))
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -185,8 +228,13 @@ def main():
     parser.add_argument("--batch", help="batch size (default: 1024)", type=int, default=1024)
     parser.add_argument("--hid", help="number of hidden units (default: 256)", type=int, default=256)
     parser.add_argument("--cuda", help="use CUDA", action="store_true")
+    # CHANGED: new options
+    parser.add_argument("--seed", help="random seed for weight initialization (default: 0)", type=int, default=0)
+    parser.add_argument("--fast-loss", help="compute the q-error loss without a Python loop (same result, faster)",
+                        action="store_true")
     args = parser.parse_args()
-    train_and_predict(args.testset, args.queries, args.epochs, args.batch, args.hid, args.cuda)
+    train_and_predict(args.testset, args.queries, args.epochs, args.batch, args.hid, args.cuda,
+                      seed=args.seed, fast_loss=args.fast_loss)
 
 
 if __name__ == "__main__":
