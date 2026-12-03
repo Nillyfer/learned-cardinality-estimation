@@ -7,15 +7,20 @@ Reads any number of result CSVs in the shared format (common/results.py) and wri
     qerror_boxplot.png           q-error distribution per estimator (log scale)
     qerror_by_joins.png          over-/under-estimation per number of joins
     qerror_cdf.png               share of queries below each q-error
+    per_query.csv / worst_queries.csv / by_cardinality.csv
+    pairwise.csv / pairwise_queries.csv / analysis.md / manifest.json
 
-Q-error = max(est/true, true/est), with est and true clamped to at least 1 (as in the
-MSCN paper, so a 0 estimate or 0-row result doesn't divide by zero).
+Q-error = max(est/true, true/est), with est and true floored at 1 by our evaluation convention.
+MAE uses original row counts. analysis.md explains limitations and paired results.
 
 Usage:
     python evaluation/evaluate.py results/postgres_job-light.csv results/mscn_job-light.csv \
         --names PostgreSQL MSCN --workload job-light --out-dir results/eval_job-light
 """
 import argparse
+import hashlib
+import json
+from datetime import datetime, timezone
 import sys
 from pathlib import Path
 
@@ -23,8 +28,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common.results import read_results  # noqa: E402
-from evaluation.paper_results import PAPER, COLUMNS as PAPER_COLUMNS  # noqa: E402
+from evaluation.analysis import load_frames, verify_workload, write_analysis  # noqa: E402
+from evaluation.paper_results import PAPER  # noqa: E402
 
 # Categorical colors, fixed order (estimator 1, 2, 3, ...). Validated colorblind-safe for up to 3 series.
 COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
@@ -38,7 +43,7 @@ def qerror(est, true):
 
 
 def summarize(q, est, true, times):
-    t = pd.to_numeric(times, errors="coerce").dropna()
+    t = pd.to_numeric(pd.Series(times), errors="coerce").dropna()
     return {
         "n": len(q),
         "median": np.median(q),
@@ -78,25 +83,25 @@ def main():
     ap.add_argument("--names", nargs="+", help="display names, same order as the files")
     ap.add_argument("--workload", help="job-light / synthetic / scale (adds the paper's numbers)")
     ap.add_argument("--out-dir", default="results/eval")
+    ap.add_argument("--workload-file", help="optional MSCN workload: validate labels and include SQL in diagnostics")
     args = ap.parse_args()
 
     names = args.names or [Path(p).stem for p in args.results]
-    if len(names) != len(args.results):
-        sys.exit("--names must have one name per results file")
+    try:
+        frames = load_frames(args.results, names)
+        sql = verify_workload(frames, args.workload_file) if args.workload_file else None
+        for df in frames.values():
+            df["qerror"] = qerror(df["est_card"], df["true_card"])
+            if not np.isfinite(df["qerror"]).all():
+                raise ValueError("Q-error overflow: input cardinalities exceed numeric range.")
+    except (ValueError, OSError) as exc:
+        ap.error(str(exc))
+    ref = next(iter(frames.values()))
     out = Path(args.out_dir)
+    # Do not accidentally overwrite an input CSV with an output file.
+    if any(Path(p).resolve().parent == out.resolve() for p in args.results):
+        ap.error("Use an output directory separate from the input CSVs.")
     out.mkdir(parents=True, exist_ok=True)
-
-    frames = {}
-    for name, path in zip(names, args.results):
-        df = read_results(path).sort_values("query_id").reset_index(drop=True)
-        df["qerror"] = qerror(df["est_card"], df["true_card"])
-        frames[name] = df
-
-    # All estimators must be scored on the same queries.
-    ref_name, ref = next(iter(frames.items()))
-    for name, df in frames.items():
-        if not (df["query_id"].equals(ref["query_id"]) and df["true_card"].equals(ref["true_card"])):
-            sys.exit(f"{name} and {ref_name} don't cover the same queries/true cardinalities.")
 
     # Overall metrics
     metrics = pd.DataFrame(
@@ -125,6 +130,23 @@ def main():
     table = "\n".join(lines)
     (out / "metrics.md").write_text(f"# Q-error on {args.workload or 'workload'} ({len(ref)} queries)\n\n{table}\n")
     print(table)
+    write_analysis(frames, metrics, out, summarize, sql)
+    manifest = {
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "workload": args.workload,
+        "query_count": len(ref),
+        "qerror_policy": "max(max(est,1)/max(true,1), max(true,1)/max(est,1))",
+        "mae_units": "rows; no flooring",
+        "percentile_method": "linear",
+        "python": sys.version.split()[0], "numpy": np.__version__, "pandas": pd.__version__,
+        "inputs": [{"estimator": name, "path": str(Path(path).resolve()),
+                    "sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest()}
+                   for name, path in zip(names, args.results)],
+    }
+    if args.workload_file:
+        manifest["workload_file"] = {"path": str(Path(args.workload_file).resolve()),
+                                     "sha256": hashlib.sha256(Path(args.workload_file).read_bytes()).hexdigest()}
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
     # Plots
     import matplotlib
@@ -136,7 +158,7 @@ def main():
     title_wl = f" ({args.workload})" if args.workload else ""
 
     # 1. Box plot of q-error
-    fig, ax = plt.subplots(figsize=(1.6 + 1.4 * len(frames), 4))
+    fig, ax = plt.subplots(figsize=(max(6.4, 1.6 + 1.4 * len(frames)), 4.8))
     bp = ax.boxplot([df["qerror"] for df in frames.values()], whis=(5, 95), widths=0.5,
                     patch_artist=True, showfliers=True,
                     flierprops=dict(marker="o", markersize=3, alpha=0.5, markeredgewidth=0))
@@ -148,14 +170,14 @@ def main():
             line.set(color=MUTED, linewidth=1)
     for line in bp["medians"]:
         line.set(color=TEXT, linewidth=2)
-    ax.set_xticks(range(1, len(frames) + 1), list(frames))
+    ax.set_xticks(range(1, len(frames) + 1), list(frames), rotation=15, ha="right")
     ax.set_yscale("log")
     ax.set_ylabel("Q-error (log scale, 1 = perfect)")
     ax.set_title(f"Q-error distribution{title_wl}", loc="left")
-    ax.text(0, -0.16, "Box: 25th-75th percentile, line: median, whiskers: 5th-95th percentile",
-            transform=ax.transAxes, fontsize=8, color=MUTED)
+    fig.text(0.02, 0.02, "Box: 25th-75th percentile; line: median; whiskers: 5th-95th percentile",
+             fontsize=8, color=MUTED)
     style(ax)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
     fig.savefig(out / "qerror_boxplot.png", dpi=200)
     plt.close(fig)
 

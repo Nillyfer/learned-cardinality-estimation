@@ -1,0 +1,4 @@
+estimator_a,estimator_b,n,a_wins,b_wins,ties,median_qerror_b_over_a
+PostgreSQL,PostgreSQL-extstats,70,52,14,4,1.0225747322668537
+PostgreSQL,PostgreSQL-stats1000,70,37,31,2,1.0027035978703582
+PostgreSQL-extstats,PostgreSQL-stats1000,70,20,48,2,0.9792000408676486
