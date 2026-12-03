@@ -20,8 +20,7 @@ PostgreSQL's cardinality estimates. Other parts of the project will be added as 
 - PostgreSQL 16 (or newer)
 - Python 3.9+
 - Git
-- About 15 GB of free disk space
-
+  
 ## 2. Setup
 
 ```bash
