@@ -7,6 +7,8 @@ PostgreSQL's built-in cardinality estimator on the IMDb dataset.
 This README covers the **PostgreSQL baseline**. For Linus's accuracy comparison scripts,
 metrics, graphs, input requirements and analysis workflow, see [evaluation/README.md](evaluation/README.md).
 Accuracy evaluation runs on exported CSVs without a local IMDb database or trained model.
+The completed [PostgreSQL-versus-MSCN accuracy comparison](results/mscn_comparison/README.md)
+includes all three workloads, figures, per-query diagnostics and interpretation.
 
 ## Repository layout
 

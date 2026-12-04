@@ -1,0 +1,29 @@
+[
+  {
+    "workload": "job-light",
+    "query_ids_true_counts_join_counts_match": true,
+    "converted_predictions_match_raw_export": true,
+    "recomputed_qerror_matches_training_log": true,
+    "prediction_file_sha256": "223f2388f7ef9d1cdfe15108d2ce82297ea33a26c012f1ef5f83d5ba26811e73",
+    "raw_export_sha256": "e2a5fb110056c7fedb29cf30470d61d5899c79a655bbd4d9224939be5ddc5141",
+    "log_sha256": "3ee831f69f766bc90eb5c1703e19605c2a6cae01cc99c7bd7b210040b38e496e"
+  },
+  {
+    "workload": "synthetic",
+    "query_ids_true_counts_join_counts_match": true,
+    "converted_predictions_match_raw_export": true,
+    "recomputed_qerror_matches_training_log": true,
+    "prediction_file_sha256": "6596afcea501cf5660162bb628ad2164f9362d473ff1dd0c5b34e138700848bd",
+    "raw_export_sha256": "70fb0e4243063213a2c7072ab5760d773b1fbb310919610bd84b96c29fc93868",
+    "log_sha256": "83f7a264aa5abd27c63c93b9d28c388cc49133428466487abc07a7f2791c7ef9"
+  },
+  {
+    "workload": "scale",
+    "query_ids_true_counts_join_counts_match": true,
+    "converted_predictions_match_raw_export": true,
+    "recomputed_qerror_matches_training_log": true,
+    "prediction_file_sha256": "30697be89dc6bccd6f8a6a734ecc681b4d9e99df491b237fcee8da5e5b64f031",
+    "raw_export_sha256": "c3c9052424e3db123218a1a2b08ba9c4d6462ee95b6695380f667e142e833cf2",
+    "log_sha256": "84995b6193bb0dbbd5ddb59050537071e7488436fa9cdfafd355d56a9dc46bf3"
+  }
+]

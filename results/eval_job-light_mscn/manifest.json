@@ -1,0 +1,27 @@
+{
+  "created_at_utc": "2026-12-04T18:14:36.625358+00:00",
+  "workload": "job-light",
+  "query_count": 70,
+  "qerror_policy": "max(max(est,1)/max(true,1), max(true,1)/max(est,1))",
+  "mae_units": "rows; no flooring",
+  "percentile_method": "linear",
+  "python": "3.12.1",
+  "numpy": "2.4.3",
+  "pandas": "2.2.2",
+  "inputs": [
+    {
+      "estimator": "PostgreSQL",
+      "path": "/Users/linusgao/Documents/Projects/2026/4411 Final Project/learned-cardinality-estimation/results/postgres_job-light.csv",
+      "sha256": "d631c57431e37282413d04611d1f680607f118a670bf66bd78efb3b3ffffa0d3"
+    },
+    {
+      "estimator": "MSCN",
+      "path": "/Users/linusgao/Documents/Projects/2026/4411 Final Project/learned-cardinality-estimation/results/mscn_job-light.csv",
+      "sha256": "223f2388f7ef9d1cdfe15108d2ce82297ea33a26c012f1ef5f83d5ba26811e73"
+    }
+  ],
+  "workload_file": {
+    "path": "/Users/linusgao/Documents/Projects/2026/4411 Final Project/learned-cardinality-estimation/workloads/job-light.csv",
+    "sha256": "1177dbb048477e0ff270b06d05935d26b76e0d7d7a7d3a70df371b5ee0a20ccf"
+  }
+}

@@ -1,0 +1,7 @@
+workload,subset,n,postgres_wins,mscn_wins,ties
+job-light,all,70,12,58,0
+job-light,excluding_overlap,60,10,50,0
+synthetic,all,5000,1527,3471,2
+synthetic,excluding_overlap,5000,1527,3471,2
+scale,all,500,181,319,0
+scale,excluding_overlap,319,77,242,0
