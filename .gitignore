@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 imdb_csv/
 *.tgz
+results/extension_train_size/*/*
