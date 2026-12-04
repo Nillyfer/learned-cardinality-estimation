@@ -1,6 +1,6 @@
 """Read MSCN-format workload files.
 
-Each line of an MSCN workload (e.g. learnedcardinalities/workloads/job-light.csv) is
+Each line of an MSCN workload (e.g. workloads/job-light.csv) is
 
     tables#joins#predicates#true_cardinality
 

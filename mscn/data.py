@@ -1,8 +1,13 @@
 import csv
+from pathlib import Path
+
 import torch
 from torch.utils.data import dataset
 
 from mscn.util import *
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 def load_data(file_name, num_materialized_samples):
@@ -52,8 +57,8 @@ def load_data(file_name, num_materialized_samples):
 
 
 def load_and_encode_train_data(num_queries, num_materialized_samples):
-    file_name_queries = "data/train"
-    file_name_column_min_max_vals = "data/column_min_max_vals.csv"
+    file_name_queries = str(PROJECT_ROOT / "data" / "train")
+    file_name_column_min_max_vals = PROJECT_ROOT / "data" / "column_min_max_vals.csv"
 
     joins, predicates, tables, samples, label = load_data(file_name_queries, num_materialized_samples)
 

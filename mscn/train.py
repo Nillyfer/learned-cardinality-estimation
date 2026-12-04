@@ -9,9 +9,11 @@ Changes from the original (marked "CHANGED" below):
   - predict() stores plain numbers instead of 1-element tensors (NumPy 2.x float() conversion error)
   - data.py: open(..., 'rU') -> open(..., newline=''), since mode 'U' was removed in Python 3.11
 
-Run it from inside the learnedcardinalities clone, so its data/ and workloads/ folders are found:
-    cd ../learnedcardinalities
-    python ../learned-cardinality-estimation/mscn/train.py --queries 100000 --epochs 100 job-light
+From the project root, run:
+    python mscn/train.py --queries 100000 --epochs 100 job-light
+
+Inputs come from the project's data/ and workloads/ folders.
+Outputs go to results/ under the working directory.
 """
 import argparse
 import time
@@ -28,7 +30,7 @@ from torch.autograd import Variable
 from torch.utils.data import DataLoader
 
 from mscn.util import *
-from mscn.data import get_train_datasets, load_data, make_dataset
+from mscn.data import PROJECT_ROOT, get_train_datasets, load_data, make_dataset
 from mscn.model import SetConv
 
 
@@ -180,7 +182,7 @@ def train_and_predict(workload_name, num_queries, num_epochs, batch_size, hid_un
     print("")
 
     # Load test data
-    file_name = "workloads/" + workload_name
+    file_name = str(PROJECT_ROOT / "workloads" / workload_name)
     joins, predicates, tables, samples, label = load_data(file_name, num_materialized_samples)
 
     # Get feature encoding and proper normalization

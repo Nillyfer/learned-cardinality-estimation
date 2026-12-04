@@ -1,7 +1,7 @@
 """Convert MSCN's output file into the shared result format.  (Owner: Person 2)
 
-The MSCN repo's train.py writes  results/predictions_<workload>.csv  with one line per
-test query:  [prediction],true_cardinality  (same order as the workload file).
+The project's mscn/train.py writes results/predictions_<workload>.csv with one line per
+test query: prediction,true_cardinality (same order as the workload file).
 
 It does not save timing per query; it prints
     "Prediction time per test sample: X"   (milliseconds)
@@ -9,8 +9,8 @@ Pass that number with --time-ms so evaluate.py can compare estimation times.
 
 Usage:
     python mscn/convert_predictions.py \
-        ../learnedcardinalities/results/predictions_job-light.csv \
-        ../learnedcardinalities/workloads/job-light.csv \
+        results/predictions_job-light.csv \
+        workloads/job-light.csv \
         --time-ms 0.05 --out results/mscn_job-light.csv
 """
 import argparse
@@ -46,7 +46,7 @@ def main():
             "query_id": q.query_id,
             "num_joins": q.num_joins,
             "true_card": q.true_card,
-            "est_card": float(row[0].strip("[] ")),  # train.py writes e.g. "[715]"
+            "est_card": float(row[0].strip("[] ")),  # Also accept bracketed predictions from older runs.
             "est_time_ms": args.time_ms if args.time_ms is not None else "",
         })
 

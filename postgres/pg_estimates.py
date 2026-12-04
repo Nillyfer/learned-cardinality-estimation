@@ -15,7 +15,7 @@ upper bound on the time spent estimating.
 Run ANALYZE at the default target afterwards to go back to the baseline setup.
 
 Usage:
-    python3 postgres/pg_estimates.py ../learnedcardinalities/workloads/job-light.csv \
+    python3 postgres/pg_estimates.py workloads/job-light.csv \
         --dsn "dbname=imdb" --out results/postgres_job-light.csv
 
     # Re-run ANALYZE with a higher statistics target first:

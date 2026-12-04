@@ -14,8 +14,13 @@ Accuracy evaluation runs on exported CSVs without a local IMDb database or train
 |---|---|
 | `postgres/` | IMDb loader, PostgreSQL estimate collection, multicolumn statistics |
 | `common/` | Workload parser and the shared result format |
+| `mscn/` | Adapted MSCN training code and upstream license |
+| `data/` | MSCN training queries, sample bitmaps, and column ranges |
+| `workloads/` | MSCN job-light, synthetic, and scale benchmark inputs |
 | `results/` | Output CSV files |
 | `evaluation/` | Accuracy metrics, plots, paired comparisons and analysis reports |
+
+The MSCN benchmark inputs are included under the [upstream MIT license](mscn/LICENSE-mscn).
 
 ## 1. Requirements
 
@@ -31,8 +36,7 @@ mkdir -p ~/project && cd ~/project
 # This repository
 git clone https://github.com/Nillyfer/learned-cardinality-estimation.git
 
-# The MSCN paper's repository (contains the benchmark workloads) and the IMDb schema
-git clone https://github.com/andreaskipf/learnedcardinalities.git
+# IMDb schema and foreign-key indexes
 git clone https://github.com/gregrahn/join-order-benchmark.git
 
 # Python packages
@@ -44,7 +48,8 @@ Expected layout:
 ```
 project/
 ├── learned-cardinality-estimation/   <- this repository
-├── learnedcardinalities/             <- workloads (job-light, synthetic, scale)
+│   ├── data/                         <- MSCN training inputs
+│   └── workloads/                    <- MSCN test inputs
 ├── join-order-benchmark/             <- schema.sql, fkindexes.sql
 └── imdb_csv/                         <- unpacked IMDb data (step 3)
 ```
@@ -80,13 +85,13 @@ The script creates the `imdb` database, loads all 21 tables, builds the foreign-
 ## 4. Collect PostgreSQL's estimates
 
 ```bash
-python3 postgres/pg_estimates.py ../learnedcardinalities/workloads/job-light.csv \
+python3 postgres/pg_estimates.py workloads/job-light.csv \
     --dsn "dbname=imdb" --out results/postgres_job-light.csv
 
-python3 postgres/pg_estimates.py ../learnedcardinalities/workloads/synthetic.csv \
+python3 postgres/pg_estimates.py workloads/synthetic.csv \
     --dsn "dbname=imdb" --out results/postgres_synthetic.csv
 
-python3 postgres/pg_estimates.py ../learnedcardinalities/workloads/scale.csv \
+python3 postgres/pg_estimates.py workloads/scale.csv \
     --dsn "dbname=imdb" --out results/postgres_scale.csv
 ```
 
@@ -116,7 +121,7 @@ multicolumn statistics on column pairs that the workloads filter on together:
 
 ```bash
 psql -d imdb -f postgres/extended_stats.sql
-python3 postgres/pg_estimates.py ../learnedcardinalities/workloads/job-light.csv \
+python3 postgres/pg_estimates.py workloads/job-light.csv \
     --dsn "dbname=imdb" --out results/postgres_extstats_job-light.csv
 ```
 
@@ -132,7 +137,7 @@ psql -d imdb -c "ANALYZE title; ANALYZE movie_companies; ANALYZE cast_info;"
 ## 6. Histogram detail
 
 ```bash
-python3 postgres/pg_estimates.py ../learnedcardinalities/workloads/job-light.csv \
+python3 postgres/pg_estimates.py workloads/job-light.csv \
     --dsn "dbname=imdb" --analyze --stats-target 1000 \
     --out results/postgres_stats1000_job-light.csv
 
