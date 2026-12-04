@@ -2,8 +2,9 @@
 
 This part of the project scores exported estimates. You do **not** need a local IMDb
 database, PostgreSQL server, or trained model to run it. You need result CSVs for the
-same workload and dataset snapshot. PostgreSQL results are included; MSCN predictions
-are not yet included. The paper's MSCN numbers are historical references, not our results.
+same workload and dataset snapshot. PostgreSQL and MSCN predictions are now included for
+JOB-light, synthetic and scale. Start with [the comparison findings](../results/mscn_comparison/README.md).
+The paper's numbers remain separately labeled historical references.
 
 ## Install and run
 
@@ -14,7 +15,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r evaluation/requirements.txt
 
-# Available now: compare three PostgreSQL configurations on JOB-light.
+# Optional: compare three PostgreSQL configurations on JOB-light.
 python3 -m evaluation.evaluate \
   results/postgres_job-light.csv \
   results/postgres_extstats_job-light.csv \
@@ -27,14 +28,39 @@ For `synthetic` or `scale`, replace every `job-light` in that command with the d
 workload. Evaluate workloads separately: their query IDs overlap. A single input file
 is also supported for inspecting a baseline.
 
-When Mona supplies the MSCN result file:
+Run the main PostgreSQL-versus-MSCN comparison using the supplied predictions:
 
 ```bash
 python3 -m evaluation.evaluate \
   results/postgres_job-light.csv results/mscn_job-light.csv \
   --names PostgreSQL MSCN --workload job-light \
+  --workload-file workloads/job-light.csv \
   --out-dir results/eval_job-light_mscn
 ```
+
+To regenerate all three main comparisons:
+
+```bash
+for workload in job-light synthetic scale; do
+  python3 -m evaluation.evaluate \
+    "results/postgres_${workload}.csv" "results/mscn_${workload}.csv" \
+    --names PostgreSQL MSCN --workload "$workload" \
+    --workload-file "workloads/${workload}.csv" \
+    --out-dir "results/eval_${workload}_mscn"
+done
+```
+
+The saved results include training-query overlap in JOB-light and scale. Regenerate
+the overlap audit and comparison excluding those queries with:
+
+```bash
+python3 -m evaluation.audit_overlap
+```
+
+The existing `eval_job-light`, `eval_synthetic` and `eval_scale` directories contain
+PostgreSQL-only configuration comparisons. The new `_mscn` directories contain the
+main PostgreSQL-versus-MSCN results. The overview in `results/mscn_comparison/README.md`
+is an interpretation of the saved run; review it if predictions change.
 
 If predictions are still in the original MSCN output format, first use the existing converter:
 
@@ -117,7 +143,7 @@ multiple seeds as though they were independent benchmark queries.
 ## Verification
 
 ```bash
-python3 -m unittest evaluation.test_evaluate -v
+python3 -m unittest evaluation.test_evaluate evaluation.test_overlap -v
 ```
 
 Tests cover hand-calculated metrics, zeros, row alignment, invalid inputs, workload

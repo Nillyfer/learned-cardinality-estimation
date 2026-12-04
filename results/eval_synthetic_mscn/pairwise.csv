@@ -1,0 +1,2 @@
+estimator_a,estimator_b,n,a_wins,b_wins,ties,median_qerror_b_over_a
+PostgreSQL,MSCN,5000,1527,3471,2,0.6779351753400311

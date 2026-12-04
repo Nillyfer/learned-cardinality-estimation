@@ -1,0 +1,58 @@
+{
+  "corpus_queries": 100000,
+  "training_queries": 90000,
+  "validation_queries": 10000,
+  "max_training_cardinality": 460456073,
+  "assumption": "Saved runs used the current loader's sequential 90/10 split, as indicated by their logs.",
+  "matching": "Sorted table/alias strings, join expressions, predicate triples; not all SQL equivalences.",
+  "inputs": [
+    {
+      "path": "data/train.csv",
+      "sha256": "1748b818345fc3b41ea292ca680d21ffd72bc385b1dc3b6a473286c5c09d41b6"
+    },
+    {
+      "path": "mscn/data.py",
+      "sha256": "d19027a1d56ea78b864374c44426047b68b3bf60e10dc0a53ed27e6c384ed331"
+    },
+    {
+      "path": "mscn/train.py",
+      "sha256": "80101537ca776d3498140348a9e32cc3baa0f58163effbbabbb2ef88d763033b"
+    },
+    {
+      "path": "results/mscn_job-light.csv",
+      "sha256": "223f2388f7ef9d1cdfe15108d2ce82297ea33a26c012f1ef5f83d5ba26811e73"
+    },
+    {
+      "path": "results/mscn_scale.csv",
+      "sha256": "30697be89dc6bccd6f8a6a734ecc681b4d9e99df491b237fcee8da5e5b64f031"
+    },
+    {
+      "path": "results/mscn_synthetic.csv",
+      "sha256": "6596afcea501cf5660162bb628ad2164f9362d473ff1dd0c5b34e138700848bd"
+    },
+    {
+      "path": "results/postgres_job-light.csv",
+      "sha256": "d631c57431e37282413d04611d1f680607f118a670bf66bd78efb3b3ffffa0d3"
+    },
+    {
+      "path": "results/postgres_scale.csv",
+      "sha256": "5c4475a35a808ab8309f5495bf76ce156bc6501b703c2a6ebf4e52ff7953e8d7"
+    },
+    {
+      "path": "results/postgres_synthetic.csv",
+      "sha256": "364b7b83c1049643ff8fa1950aee4b37bff07c20e14a94c8f8a501427e15c9ff"
+    },
+    {
+      "path": "workloads/job-light.csv",
+      "sha256": "1177dbb048477e0ff270b06d05935d26b76e0d7d7a7d3a70df371b5ee0a20ccf"
+    },
+    {
+      "path": "workloads/scale.csv",
+      "sha256": "81815f141b8f0aa409c78177950e57c9bec91e629fa496eeaf474caeff6b664e"
+    },
+    {
+      "path": "workloads/synthetic.csv",
+      "sha256": "2efe35cbd0b860e2d8a68aee3a4d08ae5a064ac2b331182889be4e4916108faf"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+workload,queries,training_matches,validation_matches,remaining_queries
+job-light,70,10,0,60
+synthetic,5000,0,0,5000
+scale,500,181,0,319
